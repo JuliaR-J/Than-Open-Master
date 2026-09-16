@@ -36,7 +36,6 @@ export class Project implements IProject{ //implements means that class Project 
  
 
     //Class internals
-    ui!: HTMLElement
     cost: number=0
     progress: number= 0
     id:string
@@ -78,38 +77,6 @@ private static getRandomColor(): string {
         this.cost = data.cost 
         this.id = uuidv4 ()
         this.color = data.color || Project.getRandomColor()
-        this.setUI()
     }
-  
-    // creates a project card UI 
-    setUI() {        //Project card UI
-        if (this.ui) {return}
-        this.ui = document.createElement("article")
-        this.ui.className = "project-card"
-        this.ui.innerHTML = `
-        <div class="card-header">
-            <div style="background-color:${this.color}; width: 48px; height: 48px; display: flex; font-size: 18px; font-weight: bold; justify-content: center; align-items: center; border-radius: 8px; flex-shrink: 0; line-height: 1">${this.acronym}</div>
-            <div>
-                <h5>${this.name}</h5>
-                <p style="font-size: 12px;">${this.description}</p>
-            </div>
-        </div>
-        <div class="card-content">
-            <div class="card-properties">
-                <p style="color: #969696;">Status</p>
-                <P>${this.projectStatus}</P>
-            </div> 
-            <div class="card-properties">
-                <p style="color: #969696;">Role</p>
-                <P>${this.userRole}</P>
-            </div>
-            <div class="card-properties">
-                <p style="color: #969696;">Cost</p>
-                <P>$ ${this.cost.toLocaleString("en-US")}</P>
-            </div>
-            <div class="card-properties">
-                <p style="color: #969696;">Estimated progress</p>
-                <P>${this.progress * 100}%</P>
-            </div>
-        </div>`
-    }}
+
+}

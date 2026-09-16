@@ -410,3 +410,18 @@ details:hover {
 
 
 #app { display: contents; }
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+#sidebar {
+    grid-row: 1 / -1;     /* sidebar przez wszystkie wiersze */
+    grid-column: 1;
+}
+
+#project-page,
+#container {
+    grid-column: 2;       /* oba do drugiej kolumny */
+}

@@ -9,38 +9,40 @@ import {IProject, Project, ITodo, UserRole, ProjectStatus, TodoStatus} from "./P
 
 export class ProjectsManager {
 list: Project [] = [] //this means {} array of projects
-ui:HTMLElement
 
-constructor (container: HTMLElement) {
-    this.ui = container
+//viewer 3D budowany tylko raz
+private viewerInitialized = false
+private resizeViewer?: () => void
+
+//Custom events - React podmienia je na własne funkcje
+OnProjectCreated = (project: Project) => {}
+OnProjectDeleted = () => {}
+
+constructor() {
+    this.newProject({
+        acronym: "HC",
+        name: "Hospital Center",
+        description: "A 900,000 sq. ft. smart-medical facility featuring 636 private patient rooms.",
+        userRole: "Engineer",
+        projectStatus: "Pending",
+        finishDate: new Date("2025-01-01"),
+        cost: 2542000
+    })
 }
 
 newProject(data: IProject) {
     if (data.name.length < 5) {
         throw new Error(`Project name must be at least 5 characters long.`)
     }
-    const projectNames = this.list.map((project) => { //I want to not create a project if there is already a projcet with a given name. map is taking project names
-        return project.name //it returns project names
-    })
-    const nameInUse = projectNames.includes(data.name)
-    if (nameInUse)  {
+
+    const projectNames = this.list.map((project) => project.name)
+    if (projectNames.includes(data.name)) {
         throw new Error(`A project with the name "${data.name}" already exists.`)
     }
-    
-    
-    const project = new Project(data)
-    project.ui.addEventListener("click", () => {
-        const projectPage = document.getElementById("project-page")
-        const detailsPage = document.getElementById("project-details")
-        if(!projectPage || !detailsPage) {return} // || is a logid operator OR
 
-       
-        projectPage.style.display = "none"
-        detailsPage.style.display = "grid"
-        this.setDetailsPage(project)
-    })
-    this.ui.append(project.ui)
+    const project = new Project(data)
     this.list.push(project)
+    this.OnProjectCreated(project)
     return project
 }
 
@@ -164,7 +166,8 @@ private setDetailsPage(project:Project) {
     }
     //ThreeJS viewer
     const viewerContainer = document.getElementById("viewer-container")
-    if (viewerContainer) {
+    if (viewerContainer && !this.viewerInitialized) {
+        this.viewerInitialized = true
         viewerContainer.innerHTML = ""
         
         setTimeout(() => {
@@ -183,15 +186,18 @@ private setDetailsPage(project:Project) {
             controls.enableDamping = true
 
             function resizeViewer() {
-                const conteainerDimensions = viewerContainer.getBoundingClientRect()
-                renderer.setSize(conteainerDimensions.width, conteainerDimensions.height)
-                const aspectRatio = conteainerDimensions.width / conteainerDimensions.height
-                camera.aspect = aspectRatio
+                const containerDimensions = viewerContainer.getBoundingClientRect()
+                if (containerDimensions.width === 0 || containerDimensions.height === 0) { return }
+                renderer.setSize(containerDimensions.width, containerDimensions.height)
+                camera.aspect = containerDimensions.width / containerDimensions.height
                 camera.updateProjectionMatrix()
             }
 
-            window.addEventListener("resize", resizeViewer)
+            const resizeObserver = new ResizeObserver(() => resizeViewer())
+            resizeObserver.observe(viewerContainer)
             resizeViewer()
+
+            this.resizeViewer = resizeViewer
             
             
             const boxGeometry = new THREE.BoxGeometry
@@ -411,6 +417,8 @@ private updateTodoList(project: Project) {
             }
         })
     }
+
+    this.resizeViewer?.()
 }
 
 getProject(id:string){
@@ -425,12 +433,13 @@ deleteProject(id:string){
 
     const project = this.getProject(id)
     if (!project) {return} //if the project id is not found than finish the function
-    project.ui.remove()  //if the project is found than remove ui from the page
+
 
     const remaining = this.list.filter((project) => { // !== zachowaj projekty które nie są tym id
         return project.id !== id
     })
     this.list = remaining
+    this.OnProjectDeleted()
 }
 
 getTotalCost () {
@@ -480,20 +489,8 @@ importFromJSON() {
                 existingProject.finishDate = new Date(project.finishDate)
                 existingProject.cost = project.cost
                 existingProject.todoList = project.todoList || []  
-                existingProject.ui.remove()
-                existingProject.ui = null as any
-                existingProject.setUI()
-                this.ui.append(existingProject.ui)
-                this.updateTodoList(existingProject) 
-
-                existingProject.ui.addEventListener("click", () => {
-                    const projectPage = document.getElementById("project-page")
-                    const detailsPage = document.getElementById("project-details")
-                    if (!projectPage || !detailsPage) { return }
-                    projectPage.style.display = "none"
-                    detailsPage.style.display = "grid"
-                    this.setDetailsPage(existingProject)
-                })
+                this.updateTodoList(existingProject)
+                this.OnProjectCreated(existingProject)
 
             } else {
                 try {
